@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Monitoring</title>
+<style>
+  :root { --blue:#1557d6; --ink:#0f172a; --muted:#64748b; --line:#e3e9f2; --soft:#f1f5fb; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font-family:Inter,"Segoe UI",system-ui,sans-serif; font-size:14px; color:var(--ink); background:#eef2f8; }
+  button,input,select { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .app { display:grid; grid-template-columns:250px minmax(0,1fr); min-height:100vh; }
+  aside { background:linear-gradient(180deg,#0b1a36,#0f2547); color:#cfdaf0; padding:16px 12px; height:100vh; position:sticky; top:0; overflow-y:auto; }
+  .brand { display:flex; gap:12px; align-items:center; padding:0 10px 8px; }
+  .logo { width:42px; height:42px; border-radius:10px; background:var(--blue); color:#fff; display:grid; place-items:center; }
+  .logo svg { width:26px; height:26px; }
+  .brand b { display:block; color:#fff; font-size:16px; } .brand small { color:#93a8cc; }
+  .group { color:#8297bd; font-size:12.5px; margin:16px 12px 5px; }
+  nav button { display:flex; gap:14px; align-items:center; width:100%; border:0; background:none; padding:9px 14px; border-radius:8px; text-align:left; }
+  nav button:hover { background:#ffffff12; }
+  nav button.on { background:var(--blue); color:#fff; }
+  .topbar { display:flex; gap:16px; align-items:center; padding:12px 30px; background:#fff; border-bottom:1px solid var(--line); }
+  .search { display:flex; align-items:center; gap:10px; border:1px solid var(--line); background:var(--soft); border-radius:9px; padding:0 12px; color:var(--muted); }
+  .search input { border:0; outline:0; background:none; height:38px; width:100%; min-width:0; color:var(--ink); }
+  .global { position:relative; flex:1; max-width:480px; }
+  kbd { font:11px inherit; background:#e5ebf5; border-radius:5px; padding:4px 7px; white-space:nowrap; }
+  #results { position:absolute; top:46px; left:0; right:0; background:#fff; border:1px solid var(--line); border-radius:10px; box-shadow:0 14px 34px #0f172a26; z-index:5; max-height:340px; overflow:auto; }
+  #results button { display:block; width:100%; border:0; background:none; text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); }
+  #results button:hover { background:var(--soft); }
+  #results p { margin:0; padding:12px 14px; color:var(--muted); }
+  #bell { margin-left:auto; position:relative; border:0; background:none; padding:6px; }
+  #bell i { position:absolute; top:-2px; right:-4px; background:#ef4444; color:#fff; border-radius:9px; font:600 10px/16px sans-serif; min-width:16px; font-style:normal; }
+  .user { display:flex; align-items:center; gap:10px; border-left:1px solid var(--line); padding-left:16px; }
+  .avatar { width:40px; height:40px; border-radius:50%; background:#dbe7ff; color:var(--blue); display:grid; place-items:center; font-weight:700; }
+  .user small { display:block; color:var(--muted); }
+  main { padding:18px 30px 30px; }
+  .crumb { color:var(--muted); font-size:13px; } .crumb b { color:var(--ink); font-weight:500; }
+  h1 { margin:10px 0 4px; font-size:28px; }
+  .desc { margin:0 0 18px; color:var(--muted); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 22px #1e293b0d; padding:20px 22px; }
+  .card h3 { margin:0; font-size:17px; display:flex; gap:10px; align-items:center; } .card h3 svg { color:var(--blue); width:21px; height:21px; }
+  .row { display:grid; gap:20px; margin-bottom:20px; align-items:start; }
+  .row.side { grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr); }
+  form { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:15px 24px; margin-top:16px; border-top:1px solid var(--line); padding-top:16px; }
+  label { display:flex; flex-direction:column; gap:6px; font-weight:600; font-size:13px; }
+  label em { color:#e11d48; font-style:normal; }
+  form input,form select { height:38px; border:1px solid #cfd9e8; border-radius:7px; background:#fbfcfe; padding:0 12px; font-weight:400; min-width:0; }
+  input:focus,select:focus { outline:2px solid #1557d655; }
+  .actions { grid-column:1/-1; display:flex; justify-content:flex-end; gap:22px; }
+  .primary { display:flex; gap:9px; align-items:center; background:var(--blue); color:#fff; border:0; border-radius:8px; padding:11px 28px; font-weight:600; }
+  .link { background:none; border:0; color:var(--blue); font-weight:600; }
+  .summary { display:flex; gap:22px; align-items:center; background:linear-gradient(120deg,#f3f7ff,#dde8fd); margin-bottom:20px; }
+  .summary .avatar { width:86px; height:86px; background:#8bb4f5; color:#fff; flex:none; } .summary .avatar svg { width:52px; height:52px; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:8px 30px; margin:10px 0 0; } dt { color:#475569; } dd { margin:0; }
+  .vitals { display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:12px; margin-top:16px; }
+  .vital { background:var(--soft); border:1px solid var(--line); border-radius:9px; text-align:center; padding:16px 6px; }
+  .vital svg { color:var(--blue); width:30px; height:30px; } .vital strong { display:block; font-size:18px; margin-top:10px; } .vital strong small { font-size:11px; } .vital span { color:var(--muted); font-size:12px; }
+  .toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:14px; } .toolbar h3 { margin-right:auto; }
+  .ghost { display:flex; gap:8px; align-items:center; background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:9px 16px; font-weight:600; }
+  .scroll { overflow-x:auto; margin:0 -22px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:13px 20px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { background:var(--soft); font-size:13px; }
+  .icon { background:none; border:0; padding:3px 8px; color:var(--blue); } .icon.del { color:#dc2626; }
+  .foot { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; padding-top:16px; }
+  .pages { display:flex; gap:8px; } .pages button { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 15px; } .pages button.on { background:var(--blue); color:#fff; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+  .stat { display:flex; gap:14px; align-items:center; text-align:left; } .stat svg { width:42px; height:42px; padding:9px; border-radius:10px; background:#e3edff; color:var(--blue); } .stat strong { display:block; font-size:24px; } .stat span { color:var(--muted); }
+  #message { position:fixed; right:24px; bottom:24px; background:var(--ink); color:#fff; padding:12px 18px; border-radius:9px; z-index:9; } #message:empty { display:none; }
+  @media (max-width:1100px) { .row.side { grid-template-columns:minmax(0,1fr); } }
+  @media (max-width:760px) { .app { grid-template-columns:minmax(0,1fr); } aside { position:static; height:260px; } .topbar,main { padding-left:14px; padding-right:14px; } kbd,.user div { display:none; } }
+  @media print { aside,.topbar,.crumb,.desc,.row,.toolbar .search,.toolbar .ghost,.foot,.act,#message { display:none !important; } .app { display:block; } body { background:#fff; } .card { box-shadow:none; border:0; padding:0; } .scroll { margin:0; overflow:visible; } th,td { white-space:normal; padding:5px; font-size:9px; overflow-wrap:anywhere; } @page { size:landscape; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand"><span class="logo" data-icon="pulse"></span><div><b>Health Monitoring</b><small>Real Time System</small></div></div>
+    <nav id="menu"></nav>
+  </aside>
+  <div style="min-width:0">
+    <div class="topbar">
+      <div class="global">
+        <div class="search"><span data-icon="search"></span><input id="global" placeholder="Search patients, doctors, or records..." aria-label="Search all records"><kbd>Ctrl + K</kbd></div>
+        <div id="results" hidden></div>
+      </div>
+      <button id="bell" aria-label="Notifications"><span data-icon="bell"></span><i id="unread" hidden></i></button>
+      <div class="user"><span class="avatar">AD</span><div><b>Admin</b><small>Administrator</small></div></div>
+    </div>
+    <main>
+      <div class="crumb"><button class="link" id="home" style="padding:0;color:var(--muted);font-weight:400">Dashboard</button> <span id="crumb"></span></div>
+      <h1 id="title"></h1><p class="desc" id="desc"></p>
+      <div class="stats" id="stats"></div>
+      <div id="page">
+        <div class="row" id="top">
+          <div class="card"><h3><span data-icon="plus"></span><span id="formTitle"></span></h3><form id="form"></form></div>
+          <div id="panel">
+            <div class="card summary"><span class="avatar" data-icon="user"></span><div><h3>Patient Summary</h3><dl id="summary"></dl></div></div>
+            <div class="card"><h3><span data-icon="pulse"></span>Vital Signs (Latest)</h3><div class="vitals" id="vitals"></div></div>
+          </div>
+        </div>
+        <div class="card" hidden>
+          <div class="toolbar"><h3><span data-icon="file"></span>Saved Records</h3>
+            <div class="search"><span data-icon="search"></span><input id="filter" placeholder="Search records..." aria-label="Search this table"></div>
+            <button class="ghost" id="csv"><span data-icon="download"></span>Export CSV</button>
+            <button class="ghost" id="pdf"><span data-icon="file"></span>Export PDF</button>
+          </div>
+          <div class="scroll"><table id="list"></table></div>
+          <div class="foot"><span id="showing"></span><div class="pages" id="pages"></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<div id="message" role="status"></div>
+<script>
+const $ = id => document.getElementById(id);
+const icons = {
+  pulse:"M2 12h4l3-8 5 16 3-8h5", search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zm10 2-4.5-4.5", bell:"M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4",
+  home:"M3 11l9-8 9 8M6 10v10h12V10", user:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9c0-8 16-8 16 0", login:"M14 4h6v16h-6M3 12h11m-4-4 4 4-4 4",
+  doctor:"M6 3v6a5 5 0 0 0 10 0V3M11 14v2a5 5 0 0 0 9 0v-2m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", clipboard:"M8 4H5v17h14V4h-3M8 2h8v4H8zM8 11h8M8 15h8",
+  device:"M6 3h12v18H6zM10 17h4", calendar:"M4 5h16v16H4zM4 10h16M8 3v4m8-4v4", rx:"M6 20V4h6a4 4 0 0 1 0 8H6m5 0 9 9m0-7-7 7",
+  file:"M6 3h9l4 4v14H6zM9 12h7m-7 4h7", card:"M3 5h18v14H3zM3 10h18", chat:"M4 5h16v11H10l-5 4v-4H4z", plus:"M12 5v14M5 12h14",
+  download:"M12 3v12m-5-5 5 5 5-5M4 21h16", edit:"M4 20l4-1L20 7l-3-3L5 16zM14 7l3 3", trash:"M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6",
+  heart:"M12 20S3 15 3 8.500A4.5 4.5 0 0 1 12 6a4.500 4.500 0 0 1 9 2.500C21 15 12 20 12 20z", temp:"M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z", drop:"M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z", gauge:"M4 18a9 9 0 1 1 16 0M12 15l4-5"
+};
+const icon = name => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 24 24"); const p = document.createElementNS(s.namespaceURI,"path"); p.setAttribute("d",icons[name]); s.append(p); return s; };
+document.querySelectorAll("[data-icon]").forEach(e => e.append(icon(e.dataset.icon)));
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+const words = s => s.replace(/_/g," ").replace(/([a-z])([A-Z])/g,"$1 $2").replace(/\b\w/g, c => c.toUpperCase()).replace(/\bId\b/g,"ID");
+const units = { height:"cm", weight:"kg", heart_rate:"bpm", body_temperature:"°C", oxygen_level:"%" };
+const heading = f => words(f) + (units[f] ? ` (${units[f]})` : "");
+const info = {
+  UserRegistration:["user","Register and manage user accounts."], UserLogin:["login","Manage login records for registered users."],
+  PatientProfile:["user","Add and manage patient information, medical history, and emergency contacts."], Doctor:["doctor","Manage doctors, their qualifications and availability."],
+  HealthHistory:["clipboard","Record past conditions and treatments."], HealthDevice:["device","Manage health devices linked to patients."],
+  VitalSigns:["pulse","Record and review patient vital signs."], HealthAlert:["bell","Track health alerts and their resolution."],
+  Appointment:["calendar","Schedule and track appointments."], Prescription:["rx","Record diagnoses and medicines."],
+  MedicalReport:["file","Manage patient medical reports."], MedicationReminder:["bell","Set up medicine reminders."],
+  Payment:["card","Record payments for appointments."], Notification:["bell","Manage user notifications."], Feedback:["chat","Collect patient feedback and ratings."]
+};
+const groups = { People:["UserRegistration","UserLogin","PatientProfile","Doctor","HealthHistory"], Monitoring:["HealthDevice","VitalSigns","HealthAlert"], Care:["Appointment","Prescription","MedicalReport","MedicationReminder"], Other:["Payment","Notification","Feedback"] };
+const SIZE = 5;
+let schema = [], current = null, rows = [], page = 1, editing = null, visit = 0, toast, patient = "";
+const find = name => schema.find(t => t.name === name);
+const get = async name => { const r = await fetch("/api/rows?t=" + name); if (!r.ok) throw new Error(await r.text()); return r.json(); };
+const notify = text => { $("message").textContent = text; clearTimeout(toast); toast = setTimeout(() => $("message").textContent = "", 3500); };
+async function post(url, body) {
+  try { const r = await fetch(url, { method:"POST", headers:{ "X-App":"yes" }, body }); notify(await r.text()); return r.ok; }
+  catch (e) { notify("Server not reachable"); return false; }
+}
+const columns = () => [current.key, ...current.fields.filter(f => f.type !== "password").map(f => f.name)];
+function display(name, value = "") {
+  if (current.fields.some(f => f.name === name && f.type === "bool")) return value === "1" ? "Yes" : "No";
+  return value.replace(/^(\d{4}-\d\d-\d\d)T/, "$1 ");
+}
+function filtered() {
+  const q = $("filter").value.trim().toLowerCase();
+  return rows.filter(r => columns().some(c => display(c, r[c]).toLowerCase().includes(q)));
+}
+async function control(f) {
+  if (f.name === "blood_group" || f.type === "bool" || f.type.startsWith("ref=")) {
+    const s = el("select");
+    s.add(new Option(`-- Select ${words(f.name).replace(/ ID$/,"")} --`, ""));
+    if (f.name === "blood_group") ["A+","A-","B+","B-","AB+","AB-","O+","O-"].forEach(v => s.add(new Option(v, v)));
+    else if (f.type === "bool") { s.add(new Option("Yes","1")); s.add(new Option("No","0")); }
+    else {
+      const target = find(f.type.slice(4)), list = await get(target.name);
+      const users = ["PatientProfile","Doctor"].includes(target.name) ? await get("UserRegistration") : [];
+      list.forEach(r => { const u = users.find(x => x.user_id === r.user_id); s.add(new Option(`${r[target.key]} - ${u ? u.name : r[target.fields[0].name]}`, r[target.key])); });
+    }
+    return s;
+  }
+  const i = el("input"); i.type = f.type; if (f.type === "number") i.step = "any";
+  i.placeholder = "Enter " + words(f.name).toLowerCase();
+  return i;
+}
+async function buildForm(row) {
+  const t = current, mine = visit, parts = [];
+  editing = row ? row[t.key] : null;
+  for (const f of t.fields) {
+    const label = el("label"), text = el("span", heading(f.name) + " "), i = await control(f);
+    i.name = f.name;
+    i.required = !f.optional && !(row && f.type === "password");
+    if (i.required) text.append(el("em","*"));
+    if (row && f.type !== "password") {
+      const v = row[f.name] || "";
+      if (i.tagName === "SELECT" && v && ![...i.options].some(o => o.value === v)) i.add(new Option(v, v));
+      i.value = v;
+    }
+    if (row && f.type === "password") i.placeholder = "Leave blank to keep current";
+    label.append(text, i); parts.push(label);
+  }
+  if (mine !== visit) return;
+  const actions = el("div", undefined, "actions"), clear = el("button", row ? "Cancel" : "Clear", "link"), save = el("button", undefined, "primary");
+  clear.type = "button"; clear.onclick = () => buildForm();
+  save.append(icon("download"), row ? "Update Record" : "Save Record");
+  actions.append(clear, save);
+  $("form").replaceChildren(...parts, actions);
+  $("formTitle").textContent = row ? `Edit Record #${editing}` : "Add New Record";
+}
+function render() {
+  const all = filtered(), pages = Math.max(1, Math.ceil(all.length / SIZE));
+  page = Math.min(page, pages);
+  const start = (page - 1) * SIZE, shown = all.slice(start, start + SIZE), cols = columns();
+  const head = el("tr"); head.append(el("th","#"), ...cols.map(c => el("th", heading(c))), el("th","Actions","act"));
+  const body = shown.map((r, n) => {
+    const tr = el("tr"), td = el("td", undefined, "act"), edit = el("button", undefined, "icon"), del = el("button", undefined, "icon del");
+    edit.append(icon("edit")); edit.title = "Edit"; del.append(icon("trash")); del.title = "Delete";
+    edit.onclick = async () => { if (r.patient_id) { patient = r.patient_id; side(); } await buildForm(r); $("form").scrollIntoView({ behavior:"smooth", block:"center" }); };
+    del.onclick = async () => { const t = current; if (confirm("Delete this record?") && await post(`/api/delete?t=${t.name}&id=${r[t.key]}`)) { if (editing === r[t.key]) buildForm(); await reload(); } };
+    td.append(edit, del);
+    tr.append(el("td", start + n + 1), ...cols.map(c => el("td", display(c, r[c]))), td);
+    return tr;
+  });
+  if (!shown.length) { const tr = el("tr"), td = el("td", rows.length ? "No matching records." : "No records yet."); td.colSpan = cols.length + 2; tr.append(td); body.push(tr); }
+  $("list").replaceChildren(head, ...body);
+  $("showing").textContent = all.length ? `Showing ${start + 1} to ${start + shown.length} of ${all.length} records` : "Showing 0 records";
+  const button = (text, to, off) => { const b = el("button", text); b.disabled = off; if (to === page) b.className = "on"; b.onclick = () => { page = to; render(); }; return b; };
+  const first = Math.max(1, Math.min(page - 2, pages - 4));
+  $("pages").replaceChildren(button("‹ Previous", page - 1, page === 1), ...Array.from({ length:Math.min(5, pages) }, (_, i) => button(first + i, first + i)), button("Next ›", page + 1, page === pages));
+}
+async function side() {
+  if ($("panel").hidden) return;
+  const mine = visit, [patients, users, vitals] = await Promise.all(["PatientProfile","UserRegistration","VitalSigns"].map(get));
+  if (mine !== visit) return;
+  const p = patients.find(x => x.patient_id === patient) || patients.at(-1);
+  const u = p && users.find(x => x.user_id === p.user_id);
+  let age = "--";
+  if (u && u.date_of_birth) { const b = new Date(u.date_of_birth), n = new Date(); age = n.getFullYear() - b.getFullYear() - (n < new Date(n.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0); }
+  const items = [["Patient ID", p ? "PT-" + p.patient_id.padStart(3,"0") : "--"], ["Name", u ? u.name : "--"], ["Age", age], ["Blood Group", p ? p.blood_group : "--"]];
+  $("summary").replaceChildren(...items.flatMap(([k, v]) => [el("dt", k), el("dd", v)]));
+  const v = p ? vitals.filter(x => x.patient_id === p.patient_id).sort((a, b) => a.recorded_at.localeCompare(b.recorded_at)).at(-1) : null;
+  const cards = [["heart","Heart Rate", v?.heart_rate,"bpm"], ["temp","Temperature", v?.body_temperature,"°C"], ["drop","SpO₂", v?.oxygen_level,"%"], ["gauge","Blood Pressure", v && `${v.blood_pressure_systolic}/${v.blood_pressure_diastolic}`,"mmHg"]];
+  $("vitals").replaceChildren(...cards.map(([i, name, value, unit]) => { const c = el("div", undefined, "vital"), s = el("strong", (value || "--") + " "); s.append(el("small", unit)); c.append(icon(i), s, el("span", name)); return c; }));
+}
+async function bell() { const n = (await get("Notification")).filter(x => x.is_read === "0").length; $("unread").textContent = n; $("unread").hidden = !n; }
+async function reload() {
+  const mine = visit, data = await get(current.name);
+  if (mine !== visit) return;
+  rows = data; render(); side(); bell();
+}
+function select(name) { document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.name === name)); }
+async function open(name, query = "") {
+  visit++; current = find(name); rows = []; page = 1; patient = "";
+  select(name);
+  $("stats").hidden = true; $("page").hidden = false;
+  $("title").textContent = words(name); $("crumb").replaceChildren("› ", el("b", words(name))); $("desc").textContent = info[name][1];
+  $("filter").value = query; $("form").replaceChildren(); $("list").replaceChildren();
+  const withPanel = ["PatientProfile","VitalSigns"].includes(name);
+  $("panel").hidden = !withPanel; $("top").classList.toggle("side", withPanel);
+  await Promise.all([buildForm(), reload()]);
+}
+async function dashboard() {
+  const mine = ++visit; current = null;
+  select("Dashboard");
+  $("page").hidden = true; $("stats").hidden = false;
+  $("title").textContent = "Dashboard"; $("crumb").textContent = ""; $("desc").textContent = "Overview of all records in the system.";
+  const counts = await Promise.all(schema.map(t => get(t.name)));
+  if (mine !== visit) return;
+  $("stats").replaceChildren(...schema.map((t, i) => { const c = el("button", undefined, "card stat"), d = el("div"); d.append(el("strong", counts[i].length), el("span", words(t.name))); c.append(icon(info[t.name][0]), d); c.onclick = () => open(t.name); return c; }));
+  bell();
+}
+function menuButton(name, symbol, action) { const b = el("button"); b.dataset.name = name; b.append(icon(symbol), words(name)); b.onclick = action; return b; }
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const t = current, body = new URLSearchParams(new FormData(e.target));
+  const url = editing ? `/api/update?t=${t.name}&id=${editing}` : "/api/add?t=" + t.name;
+  if (body.get("patient_id")) patient = body.get("patient_id");
+  if (await post(url, body) && current === t) { await buildForm(); await reload(); }
+};
+$("filter").oninput = () => { page = 1; render(); };
+$("home").onclick = dashboard;
+$("bell").onclick = () => open("Notification");
+function printAll() {
+  const cols = columns(), head = el("tr"); head.append(...cols.map(c => el("th", heading(c))));
+  $("list").replaceChildren(head, ...filtered().map(r => { const tr = el("tr"); tr.append(...cols.map(c => el("td", display(c, r[c])))); return tr; }));
+  window.print(); render();
+}
+$("pdf").onclick = printAll;
+$("csv").onclick = () => {
+  const cell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v) && isNaN(v)) v = "'" + v; return `"${v.replace(/"/g,'""')}"`; };
+  const cols = columns(), lines = [cols.map(heading), ...filtered().map(r => cols.map(c => display(c, r[c])))].map(l => l.map(cell).join(","));
+  const a = el("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type:"text/csv" })); a.download = current.name + ".csv"; a.click(); URL.revokeObjectURL(a.href);
+};
+let wait, asked = 0;
+$("global").oninput = () => {
+  clearTimeout(wait);
+  const mine = ++asked, q = $("global").value.trim().toLowerCase();
+  if (!q) { $("results").hidden = true; return; }
+  wait = setTimeout(async () => {
+    const data = await Promise.all(schema.map(t => get(t.name)));
+    if (mine !== asked) return;
+    const found = [];
+    schema.forEach((t, i) => data[i].forEach(r => {
+      const match = t.fields.map(f => r[f.name]).find(v => v && v.toLowerCase().includes(q));
+      if (match) { const b = el("button", `${words(t.name)} #${r[t.key]} — ${match}`); b.onclick = () => { $("results").hidden = true; $("global").value = ""; open(t.name, match); }; found.push(b); }
+    }));
+    $("results").replaceChildren(...(found.length ? found.slice(0, 10) : [el("p","No results")])); $("results").hidden = false;
+  }, 250);
+};
+document.onkeydown = e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("global").focus(); } if (e.key === "Escape") $("results").hidden = true; };
+document.addEventListener("click", e => { if (!e.target.closest(".global")) $("results").hidden = true; });
+(async () => {
+  try { schema = await (await fetch("/api/schema")).json(); }
+  catch (e) { notify("Server not reachable"); return; }
+  $("menu").append(el("div","Overview","group"), menuButton("Dashboard","home",dashboard));
+  for (const [group, names] of Object.entries(groups)) $("menu").append(el("div",group,"group"), ...names.map(n => menuButton(n, info[n][0], () => open(n))));
+  dashboard();
+})();
+</script>
+</body>
+</html>

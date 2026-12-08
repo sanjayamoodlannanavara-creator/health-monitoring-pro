@@ -10,8 +10,7 @@ This Java website stores records in MySQL Server in the `health_monitoring` data
 2. Double-click `run.bat` from this project folder.
 3. Enter the MySQL password for `root` when prompted. To use another MySQL account, set the `MYSQL_USER` environment variable before running.
 4. Open http://localhost:8080
-5. ## Live Demo 
-https://realtimehealthmonitoringsystem.netlify.app
+5.  Live Demo ->  https://realtimehealthmonitoringsystem.netlify.app
 
 
 ## Structure
